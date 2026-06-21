@@ -1,0 +1,10 @@
+# Build output
+/bin/
+
+# Poly/ML export artifacts
+*.o
+*.obj
+
+# Editor / OS noise
+.DS_Store
+*~

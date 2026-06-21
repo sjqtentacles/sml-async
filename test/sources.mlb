@@ -1,0 +1,15 @@
+(* Test executable basis: the library plus the test harness and runner.
+   The runner (test/main.sml) defines `main : unit -> unit`, which is both
+   the Poly/ML export entry point and what MLton invokes at top level. *)
+
+$(SML_LIB)/basis/basis.mlb
+
+../src/sources.mlb
+
+harness.sml
+support.sml
+test.sml
+test_future.sml
+test_async.sml
+entry.sml
+main.sml
