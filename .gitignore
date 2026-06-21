@@ -5,6 +5,10 @@
 *.o
 *.obj
 
+# smlpkg downloads dependencies here; ours has none, but ignore for safety
+# (does not match our own sources under lib/github.com/sjqtentacles/)
+/lib/github.com/diku-dk/
+
 # Editor / OS noise
 .DS_Store
 *~

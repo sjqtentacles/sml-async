@@ -1,9 +1,0 @@
-(* sml-async: public library basis.
-
-   Exposes the Standard ML Basis plus the library sources. Consumers can
-   either import this .mlb (MLton / MLKit) or feed src/sources.mlb to the
-   polybuild wrapper for Poly/ML. *)
-
-$(SML_LIB)/basis/basis.mlb
-
-src/sources.mlb

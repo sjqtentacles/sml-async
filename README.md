@@ -1,5 +1,7 @@
 # sml-async
 
+[![CI](https://github.com/sjqtentacles/sml-async/actions/workflows/ci.yml/badge.svg)](https://github.com/sjqtentacles/sml-async/actions/workflows/ci.yml)
+
 A small, portable asynchronous programming library for Standard ML.
 
 `sml-async` gives you a deterministic, dependency-free way to write
@@ -38,21 +40,50 @@ self-contained [`tools/polybuild`](tools/polybuild) wrapper.
 make test        # build + run the suite under MLton (default)
 make test-poly   # build + run the suite under Poly/ML
 make all-tests   # run under both
+make example      # build + run examples/demo (MLton)
+make example-poly # build + run examples/demo (Poly/ML)
 make clean
 ```
 
 Binaries are written to `bin/`.
 
+## Installing with smlpkg
+
+`sml-async` follows the conventions of the
+[`smlpkg`](https://github.com/diku-dk/smlpkg) package manager. There is no
+registry or account to sign up for -- packages are referenced directly by
+their git URL. In your own project's directory:
+
+```sh
+smlpkg add github.com/sjqtentacles/sml-async
+smlpkg sync
+```
+
+This downloads the library into
+`lib/github.com/sjqtentacles/sml-async/`. Reference it from your own `.mlb`
+with a relative path to `sml-async.mlb`, e.g.:
+
+```
+lib/github.com/sjqtentacles/sml-async/sml-async.mlb
+```
+
+For Poly/ML, feed `lib/github.com/sjqtentacles/sml-async/sources.mlb` to
+[`tools/polybuild`](tools/polybuild) (or your own wrapper).
+
 ## Project layout
 
 ```
-sml-async.mlb         public library basis (Basis + src)
-src/
+sml.pkg               smlpkg manifest (package name + requires)
+lib/github.com/sjqtentacles/sml-async/
+  sml-async.mlb       public library basis (Basis + sources)
   sources.mlb         ordered source list (the library)
   result.sml          'a result = Ok of 'a | Error of exn
   scheduler.sig/.sml  event loop: ready-queue + logical-clock timers
   future.sig/.sml     'a future / 'a promise and combinators
   async.sig/.sml      'a async CPS monad + future interop
+examples/
+  demo.sml            concurrent fetch + retry tour
+  entry.sml/main.sml  example entry points
 test/
   sources.mlb         test basis
   harness.sml         tiny assertion harness
@@ -68,9 +99,11 @@ Makefile
 
 ## Using the library
 
-Add `sml-async.mlb` to your own MLB (MLton), or feed `src/sources.mlb` to
-`tools/polybuild` (Poly/ML). The three structures exposed are `Scheduler`,
-`Future`, and `Async` (plus `AsyncResult` for the success/failure type).
+When building from a checkout, add the public basis
+`lib/github.com/sjqtentacles/sml-async/sml-async.mlb` to your own MLB
+(MLton / MLKit), or feed the matching `sources.mlb` to `tools/polybuild`
+(Poly/ML). The three structures exposed are `Scheduler`, `Future`, and
+`Async` (plus `AsyncResult` for the success/failure type).
 
 ### The async monad (recommended)
 

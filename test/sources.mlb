@@ -4,7 +4,7 @@
 
 $(SML_LIB)/basis/basis.mlb
 
-../src/sources.mlb
+../lib/github.com/sjqtentacles/sml-async/sources.mlb
 
 harness.sml
 support.sml
