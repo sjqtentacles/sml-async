@@ -1,23 +1,19 @@
 # sml-async build
 #
-#   make            build the test binary with MLton (default)
-#   make test       build + run tests under MLton
-#   make poly       build the test binary with Poly/ML
-#   make test-poly  build + run tests under Poly/ML
-#   make all-tests  run the suite under both compilers
-#   make example    build + run the examples/demo (MLton)
-#   make example-poly  build + run the examples/demo (Poly/ML)
-#   make clean      remove build artifacts
+#   make test             build + run tests under MLton (default)
+#   make test-poly        build + run tests under Poly/ML
+#   make verify-identical byte-compare both compilers' test output
+#   make all-tests        both compilers + the byte-identical gate
+#   make example          build + run the demo (MLton)
+#   make example-poly     build + run the demo (Poly/ML)
+#   make clean            remove build artifacts
 
 MLTON      ?= mlton
 BIN        := bin
-LIBDIR     := lib/github.com/sjqtentacles/sml-async
 TEST_MLB   := test/sources.mlb
-EX_MLB     := examples/sources.mlb
-SRCS       := $(wildcard $(LIBDIR)/*.sml $(LIBDIR)/*.sig) $(wildcard test/*.sml) $(TEST_MLB) $(LIBDIR)/sources.mlb
-EX_SRCS    := $(wildcard $(LIBDIR)/*.sml $(LIBDIR)/*.sig) $(wildcard examples/*.sml) $(EX_MLB) $(LIBDIR)/sources.mlb
+SRCS       := $(shell find lib src test examples -type f \( -name '*.sml' -o -name '*.sig' -o -name '*.mlb' \) 2>/dev/null)
 
-.PHONY: all test poly test-poly all-tests example example-poly clean
+.PHONY: all test poly test-poly verify-identical all-tests example example-poly clean
 
 all: $(BIN)/test-mlton
 
@@ -29,25 +25,34 @@ test: $(BIN)/test-mlton
 
 poly: $(BIN)/test-poly
 
+# Poly/ML has no native .mlb support; tools/polybuild expands the .mlb in
+# dependency order, `use`s each source, and exports `main`.
 $(BIN)/test-poly: $(SRCS) tools/polybuild | $(BIN)
 	sh tools/polybuild -o $@ $(TEST_MLB)
 
 test-poly: $(BIN)/test-poly
 	$(BIN)/test-poly
 
-all-tests: test test-poly
+# The dual-compiler contract: both test binaries must print byte-identical
+# output. diff exits nonzero (failing the target) on any divergence.
+verify-identical: $(BIN)/test-mlton $(BIN)/test-poly
+	$(BIN)/test-mlton > $(BIN)/out-mlton.txt
+	$(BIN)/test-poly  > $(BIN)/out-poly.txt
+	diff $(BIN)/out-mlton.txt $(BIN)/out-poly.txt
+	@echo "byte-identical: OK"
 
-example: $(BIN)/example-mlton
-	$(BIN)/example-mlton
+all-tests: test test-poly verify-identical
 
-$(BIN)/example-mlton: $(EX_SRCS) | $(BIN)
-	$(MLTON) -output $@ $(EX_MLB)
+example: $(BIN)/demo
+	./$(BIN)/demo
 
-example-poly: $(BIN)/example-poly
-	$(BIN)/example-poly
+$(BIN)/demo: $(SRCS) | $(BIN)
+	$(MLTON) -output $@ examples/sources.mlb
 
-$(BIN)/example-poly: $(EX_SRCS) tools/polybuild | $(BIN)
-	sh tools/polybuild -o $@ $(EX_MLB)
+# Demos are top-level scripts (no `main`), so the Poly side runs them via
+# use-loading rather than linking a binary.
+example-poly:
+	sh tools/polybuild -r examples/sources.mlb
 
 $(BIN):
 	mkdir -p $(BIN)
