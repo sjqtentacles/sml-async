@@ -167,6 +167,7 @@ into an `Error`, so synchronous failures join the same error channel.
 | --- | --- |
 | `new : unit -> t` | Create an engine. |
 | `now : t -> time` | Current logical time. |
+| `timeToInt`, `timeFromInt`, `timeToLarge`, `timeFromLarge` | Convert a time. It is unbounded, so `timeToInt` can raise `Overflow`. |
 | `soon : t -> (unit -> unit) -> unit` | Enqueue a thunk (FIFO). |
 | `after : t -> int -> (unit -> unit) -> timer` | Run after N logical ticks. |
 | `at : t -> time -> (unit -> unit) -> timer` | Run at an absolute time. |
@@ -206,7 +207,7 @@ into an `Error`, so synchronous failures join the same error channel.
 
 ## Tests
 
-127 deterministic checks across `AsyncResult`, `Scheduler`, `Future`, and
+131 deterministic checks across `AsyncResult`, `Scheduler`, `Future`, and
 `Async`, covering write-once promises, asynchronous callback dispatch and
 registration order, error propagation/short-circuiting, synchronous-exception
 capture, cancellation, clock advancement, the monad laws, and end-to-end
