@@ -206,7 +206,7 @@ into an `Error`, so synchronous failures join the same error channel.
 
 ## Tests
 
-115 deterministic checks across `AsyncResult`, `Scheduler`, `Future`, and
+127 deterministic checks across `AsyncResult`, `Scheduler`, `Future`, and
 `Async`, covering write-once promises, asynchronous callback dispatch and
 registration order, error propagation/short-circuiting, synchronous-exception
 capture, cancellation, clock advancement, the monad laws, and end-to-end

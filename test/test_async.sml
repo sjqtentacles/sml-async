@@ -310,6 +310,55 @@ struct
       expectOkInt "pipeline recovers then sums" (6, prog)
     end
 
+  fun testMapErrorFnRaises () =
+    Harness.check "mapError fn exception becomes Error"
+      (isBoom (A.runToCompletion
+                 (A.mapError (fn _ => raise Boom "x") (A.fail Other : int A.async)))
+       handle Boom _ => false)
+
+  fun testNegativeSleepFails () =
+    let
+      val s = S.new ()
+      val fut = A.start s (A.sleep 1 >>= (fn () => A.sleep ~1))
+      val () = S.run s handle Fail _ => ()
+      fun failed r = case r of R.Error (Fail _) => true | _ => false
+    in
+      Harness.check "sleep ~1 fails"
+        (failed (A.runToCompletion (A.sleep ~1)) handle Fail _ => false);
+      Harness.check "sleep ~1 in a chain resolves the future"
+        (case F.peek fut of SOME r => failed r | NONE => false);
+      Harness.check "sleep ~1 can be recovered"
+        (R.isOk (A.runToCompletion (A.recover (A.sleep ~1) (fn _ => A.return ())))
+         handle Fail _ => false)
+    end
+
+  (* The loser reschedules itself; it stops at 1000 only so that a regression
+     fails here instead of hanging. *)
+  fun testRunStopsAtResult () =
+    let
+      val ticks = ref 0
+      fun loop () =
+        if !ticks >= 1000 then A.return 0
+        else A.sleep 1 >>= (fn () => (ticks := !ticks + 1; loop ()))
+      val r = A.runToCompletion (A.race [A.return 1, loop ()])
+    in
+      Harness.checkInt "race result with a looping loser" (1, R.get r);
+      Harness.check "runToCompletion stops once resolved" (!ticks < 10)
+    end
+
+  fun testFromFutureOtherScheduler () =
+    let
+      val other = S.new ()
+      fun await f = A.runToCompletion (A.fromFuture f)
+    in
+      Harness.checkBool "resolved future from another scheduler"
+        (true, case await (F.resolved other 7) of R.Ok 7 => true | _ => false)
+        handle Fail _ => Harness.check "resolved future from another scheduler" false;
+      Harness.check "failed future from another scheduler"
+        (isBoom (await (F.failed other (Boom "f") : int F.future))
+         handle Fail _ => false)
+    end
+
   fun run () =
     ( Harness.section "Async"
     ; testReturnBind ()
@@ -348,5 +397,9 @@ struct
     ; testRoundTrip ()
     ; testPipeline ()
     ; testPipelineWithRecover ()
+    ; testMapErrorFnRaises ()
+    ; testNegativeSleepFails ()
+    ; testRunStopsAtResult ()
+    ; testFromFutureOtherScheduler ()
     )
 end
