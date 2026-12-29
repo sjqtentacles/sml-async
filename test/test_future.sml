@@ -401,6 +401,22 @@ struct
       Harness.checkInt "race among resolved picks first registered" (7, !out)
     end
 
+  (* A raising function fails the derived future instead of escaping run. *)
+  fun testMapFnRaises () =
+    let val s = S.new ()
+        val m = F.map (fn _ => raise Boom "map") (F.resolved s 1)
+        val e = F.mapError (fn _ => raise Boom "mapError")
+                           (F.failed s Other : int F.future)
+        val down = F.map (fn x => x + 1) m
+        val returned = (S.run s; true) handle Boom _ => false
+        fun boom f = case F.peek f of SOME r => isBoom r | NONE => false
+    in
+      Harness.check "run survives a raising map function" returned;
+      Harness.check "map fn exception becomes Error" (boom m);
+      Harness.check "mapError fn exception becomes Error" (boom e);
+      Harness.check "map fn exception reaches downstream" (boom down)
+    end
+
   fun run () =
     ( Harness.section "Future"
     ; testResolvedPeek ()
@@ -436,5 +452,6 @@ struct
     ; testRaceSettlesOnce ()
     ; testRaceEmptyRaises ()
     ; testRaceAlreadyResolved ()
+    ; testMapFnRaises ()
     )
 end
