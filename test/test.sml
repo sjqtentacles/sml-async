@@ -223,6 +223,27 @@ struct
         (0, S.timeToInt (S.now s))
     end
 
+  (* the clock must not depend on the width of the compiler's int *)
+  fun testClockPastInt32 () =
+    let
+      val s = S.new ()
+      val seen = ref (S.timeFromInt 0)
+      val max32 = 2147483647
+      val () = ignore (S.after s 1 (fn () =>
+        ignore (S.after s max32 (fn () => seen := S.now s))))
+      val () = S.run s handle Overflow => ()
+      val expected = IntInf.fromInt max32 + 1
+    in
+      Harness.checkString "clock passes 2^31 - 1"
+        (IntInf.toString expected, IntInf.toString (S.timeToLarge (!seen)));
+      Harness.checkBool "timeFromLarge inverts timeToLarge"
+        (true, S.timeFromLarge expected = !seen);
+      Harness.checkBool "timeLess past 2^31 - 1"
+        (true, S.timeLess (S.timeFromInt max32, !seen));
+      Harness.checkInt "timeToInt at 2^31 - 1"
+        (max32, S.timeToInt (S.timeAdd (S.timeFromInt 0, max32)))
+    end
+
   fun run () =
     ( testResult ()
     ; Harness.section "Scheduler"
@@ -232,6 +253,7 @@ struct
     ; testClockAdvances ()
     ; testStartTime ()
     ; testClockMonotonic ()
+    ; testClockPastInt32 ()
     ; testTimerChainsTimer ()
     ; testCancelBeforeFire ()
     ; testCancelIdempotent ()
