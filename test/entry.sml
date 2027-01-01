@@ -14,6 +14,9 @@ fun runAllSuites () =
   ; ResultAndSchedulerTests.run ()
   ; FutureTests.run ()
   ; AsyncTests.run ()
+  ; ExtendedTests.run ()
+  ; CancelFutureTests.run ()
+  ; AsyncExtTests.run ()
   ; Harness.run () )
 
 fun main () =

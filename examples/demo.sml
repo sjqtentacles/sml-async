@@ -36,16 +36,15 @@ struct
             else A.return (name ^ "-data") ))
     end
 
-  (* Retry an async-producing thunk up to `n` times. *)
-  fun retry 0 mk = mk ()
-    | retry n mk = A.recover (mk ()) (fn _ => retry (n - 1) mk)
+  (* Up to three attempts, one tick apart. *)
+  fun retry mk = A.retry { attempts = 3, delay = A.fixed 1 } mk
 
   val program =
     let
       val flaky = flakyFetch ("beta", 2)
     in
       A.both ( fetch ("alpha", 3)
-             , retry 2 flaky )
+             , retry flaky )
       >>= (fn (a, b) =>
         A.all [ A.return a, A.return b, fetch ("gamma", 1) ])
     end

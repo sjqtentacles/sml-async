@@ -11,5 +11,8 @@ support.sml
 test.sml
 test_future.sml
 test_async.sml
+test_extended.sml
+test_cancel_future.sml
+test_async_ext.sml
 entry.sml
 main.sml
